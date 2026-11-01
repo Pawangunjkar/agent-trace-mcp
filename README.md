@@ -10,7 +10,7 @@ Sibling servers: [observability-mcp](https://github.com/Pawangunjkar/observabili
 
 | Item | Value |
 | --- | --- |
-| Package | `pawangunjkar-agent-trace-mcp` |
+| Package | `agent-trace-mcp` |
 | Runtime | Python 3.10+, FastMCP, stdio |
 | Store | Local JSONL, default `~/.agent-trace-mcp/traces.jsonl` |
 | Write | `trace_record` appends one span |

@@ -1,5 +1,5 @@
 [project]
-name = "pawangunjkar-agent-trace-mcp"
+name = "agent-trace-mcp"
 version = "1.0.0"
 description = "MCP server for agent run traces — tool calls, latency, errors, and token cost"
 requires-python = ">=3.10"
@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.scripts]
-pawangunjkar-agent-trace-mcp = "server:main"
+agent-trace-mcp = "server:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -20,3 +20,11 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["."]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "server.py",
+    "trace_store.py",
+    "README.md",
+    "LICENSE",
+]
