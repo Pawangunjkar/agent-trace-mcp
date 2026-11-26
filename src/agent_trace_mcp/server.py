@@ -12,7 +12,7 @@ import json
 
 from mcp.server.fastmcp import FastMCP
 
-from trace_store import failed_tools, get_run, list_runs, record, slowest_tools, token_cost, trace_path
+from agent_trace_mcp.trace_store import failed_tools, get_run, list_runs, record, slowest_tools, token_cost, trace_path
 
 mcp = FastMCP(
     "agent-trace",
