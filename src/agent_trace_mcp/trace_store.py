@@ -31,15 +31,25 @@ def _load() -> list[dict[str, Any]]:
     if not path.is_file():
         return []
     rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         line = line.strip()
         if not line:
             continue
         try:
-            rows.append(json.loads(line))
+            row = json.loads(line)
         except json.JSONDecodeError:
             continue
+        # Other programs may append to this file too, so one odd line must not break every query.
+        if isinstance(row, dict) and row.get("runId"):
+            rows.append(row)
     return rows
+
+
+def _number(value: Any) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError, OverflowError):
+        return 0
 
 
 def record(
@@ -82,7 +92,7 @@ def list_runs(limit: int = 20) -> list[dict[str, Any]]:
         )
         bucket["spans"] += 1
         bucket["errors"] += 0 if span.get("ok", True) else 1
-        bucket["tokens"] += int(span.get("tokensIn") or 0) + int(span.get("tokensOut") or 0)
+        bucket["tokens"] += _number(span.get("tokensIn")) + _number(span.get("tokensOut"))
         bucket["agent"] = span.get("agent") or bucket["agent"]
     runs = list(grouped.values())
     runs.sort(key=lambda item: item.get("started") or "", reverse=True)
@@ -102,11 +112,34 @@ def token_cost(run_id: str = "") -> dict[str, int]:
     spans = get_run(run_id) if run_id else _load()
     return {
         "spans": len(spans),
-        "tokensIn": sum(int(span.get("tokensIn") or 0) for span in spans),
-        "tokensOut": sum(int(span.get("tokensOut") or 0) for span in spans),
+        "tokensIn": sum(_number(span.get("tokensIn")) for span in spans),
+        "tokensOut": sum(_number(span.get("tokensOut")) for span in spans),
     }
 
 
 def slowest_tools(limit: int = 10) -> list[dict[str, Any]]:
-    spans = sorted(_load(), key=lambda span: int(span.get("latencyMs") or 0), reverse=True)
+    spans = sorted(_load(), key=lambda span: _number(span.get("latencyMs")), reverse=True)
     return spans[: max(1, min(limit, 50))]
+
+
+def tool_stats(limit: int = 20) -> list[dict[str, Any]]:
+    """Calls, failures, and latency per tool, busiest first."""
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for span in _load():
+        grouped.setdefault(str(span.get("tool")), []).append(span)
+    stats = []
+    for tool, spans in grouped.items():
+        times = sorted(_number(span.get("latencyMs")) for span in spans)
+        errors = sum(1 for span in spans if not span.get("ok", True))
+        stats.append({
+            "tool": tool,
+            "calls": len(spans),
+            "errors": errors,
+            "errorRate": round(errors / len(spans), 3),
+            # Nearest-rank percentiles.
+            "p50Ms": times[(len(times) - 1) // 2],
+            "p95Ms": times[-(-95 * len(times) // 100) - 1],
+            "maxMs": times[-1],
+        })
+    stats.sort(key=lambda item: (-item["calls"], item["tool"]))
+    return stats[: max(1, min(limit, 100))]

@@ -2,6 +2,7 @@
 
 > A lightweight Python **Model Context Protocol (MCP)** server for recording and querying AI agent tool-call spans — capturing latency, success/error status, and token usage in a local JSONL log.
 
+[![Tests](https://github.com/Pawangunjkar/agent-trace-mcp/actions/workflows/tests.yml/badge.svg)](https://github.com/Pawangunjkar/agent-trace-mcp/actions/workflows/tests.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![MCP Protocol](https://img.shields.io/badge/protocol-MCP-green.svg)](https://modelcontextprotocol.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -62,8 +63,9 @@ agent-trace-mcp/
 ├── src/agent_trace_mcp/
 │   ├── __init__.py      # Package version
 │   ├── __main__.py      # `python -m agent_trace_mcp` entry point
-│   ├── server.py        # FastMCP server and 7 trace_* tools
+│   ├── server.py        # FastMCP server and 8 trace_* tools
 │   └── trace_store.py   # JSONL append & aggregation helpers
+├── tests/
 ├── .env.example
 └── pyproject.toml
 ```
@@ -105,7 +107,7 @@ uv run agent-trace-mcp
 
 ---
 
-## Tools (7)
+## Tools (8)
 
 | Tool | Description |
 |---|---|
@@ -115,7 +117,10 @@ uv run agent-trace-mcp
 | `trace_failed_tools` | Return recent spans where `ok=false`. |
 | `trace_token_cost` | Sum input/output tokens for a specific `run_id` or the whole log. |
 | `trace_slowest_tools` | Return spans ordered by highest `latency_ms`. |
+| `trace_tool_stats` | Calls, error rate, and p50/p95 latency per tool. |
 | `trace_status` | Show the active `TRACE_FILE` path and total spans/tokens stored. |
+
+Tests: `uv run --with pytest pytest -q`
 
 ---
 
